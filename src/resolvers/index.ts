@@ -2,6 +2,7 @@ import Resolver from '@forge/resolver';
 import * as svc from '../service';
 import { runScan } from '../detect/scan';
 import { seedNorthwind } from '../seed/northwind';
+import { resetDemo } from '../seed/reset';
 
 /**
  * UI resolvers (issue panel, project page, Confluence byline). Project and issue keys come from the
@@ -52,6 +53,19 @@ resolver.define('dashboard.seed', ({ context }) =>
     const seeded = await seedNorthwind(projectKey, accountOf(c));
     const scan = await runScan(projectKey, 'user');
     return { seeded, scan };
+  }),
+);
+
+/** Reset the Northwind demo to its starting state (user-confirmed). */
+resolver.define('dashboard.resetDemo', ({ payload, context }) =>
+  safe(async () => {
+    if ((payload as { confirmed?: boolean } | undefined)?.confirmed !== true) throw new Error('Confirmation required.');
+    const c = ctxOf(context);
+    const projectKey = projectKeyOf(c);
+    const reset = await resetDemo(projectKey, accountOf(c));
+    const seeded = await seedNorthwind(projectKey, accountOf(c));
+    const scan = await runScan(projectKey, 'user');
+    return { reset, seeded, scan };
   }),
 );
 

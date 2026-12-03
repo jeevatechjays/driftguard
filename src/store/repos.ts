@@ -304,6 +304,19 @@ export async function resolveFindingsForDecision(decisionId: string): Promise<vo
   );
 }
 
+/** Demo reset: forget findings, suppressions and superseded/linked state for the demo content. */
+export async function resetDemoState(projectKey: string, demoPageTitles: string[], demoIssueKeys: string[]): Promise<void> {
+  await exec('DELETE FROM findings WHERE project_key = ?', projectKey);
+  if (demoIssueKeys.length) {
+    await exec(`DELETE FROM suppressions WHERE issue_key IN (${placeholders(demoIssueKeys.length)})`, ...demoIssueKeys);
+  }
+  if (demoPageTitles.length) {
+    const ph = placeholders(demoPageTitles.length);
+    await exec(`UPDATE decisions SET status = 'ACTIVE' WHERE page_title IN (${ph})`, ...demoPageTitles);
+    await exec(`UPDATE commitments SET linked_issue_key = NULL WHERE page_title IN (${ph})`, ...demoPageTitles);
+  }
+}
+
 // ---------------------------------------------------------------- suppressions
 
 export async function listSuppressions(): Promise<Set<string>> {

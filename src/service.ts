@@ -7,6 +7,7 @@ import { evaluateDrift, checkPlan } from './detect/drift';
 import { scorePair } from './detect/matcher';
 import * as repo from './store/repos';
 import type { FindingRow } from './store/repos';
+import { DEMO_MEETING_TITLE, DEMO_TICKET_LABEL } from './seed/data';
 
 /**
  * Shared operations behind the UI resolvers AND the Rovo actions, so both surfaces behave
@@ -318,7 +319,7 @@ export async function createCommitmentTicket(args: { findingId?: string; commitm
       projectKey: args.projectKey,
       summary: ticketSummary(c.task || c.text),
       description: commitmentIssueDescription({ text: c.text, pageTitle: c.pageTitle, pageUrl: c.pageUrl, dueDate: c.dueDate }),
-      labels: ['driftguard'],
+      labels: c.pageTitle === DEMO_MEETING_TITLE ? ['driftguard', DEMO_TICKET_LABEL] : ['driftguard'],
       assigneeAccountId: c.assigneeAccountId,
       dueDate: c.dueDate,
     });

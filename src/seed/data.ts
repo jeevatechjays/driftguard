@@ -108,3 +108,6 @@ export const DEMO_TASKS = [
     expectOrphan: false,
   },
 ];
+
+/** Label added to work items DriftGuard creates from demo meeting-note commitments, so Reset demo can find them. */
+export const DEMO_TICKET_LABEL = 'dg-demo-ticket';

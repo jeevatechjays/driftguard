@@ -39,6 +39,13 @@ ACTION_COPY['LOAD_DEMO'] = {
   button: 'Load demo data',
 };
 
+ACTION_COPY['RESET_DEMO'] = {
+  label: 'Reset demo',
+  title: 'Reset the Northwind demo?',
+  body: 'DriftGuard will move work items it created from demo commitments to Done, remove its own comments and links from the demo work items, re-activate the demo decisions and clear this project\'s findings, then scan again. Your other content is not touched and the audit log is kept.',
+  button: 'Reset demo',
+};
+
 interface Dashboard {
   projectKey: string;
   stats: { decisions: number; workItems: number; openDrifts: number; orphans: number; resolvedThisWeek: number };
@@ -146,6 +153,11 @@ const App = () => {
       <Inline spread="space-between" alignBlock="center">
         <Text color="color.text.subtle">Decisions recorded in Confluence vs. work planned in Jira — with evidence. Nothing changes without your approval.</Text>
         <Inline space="space.100">
+          {data?.settings.demoSpaceKey ? (
+            <Button appearance="subtle" onClick={() => setPending({ f: null, action: 'RESET_DEMO' })} isDisabled={!!busy}>
+              Reset demo
+            </Button>
+          ) : null}
           <Button onClick={() => setPending({ f: null, action: 'LOAD_DEMO' })} isDisabled={!!busy}>
             Load demo data
           </Button>
@@ -380,6 +392,23 @@ const App = () => {
         onCancel={() => setPending(null)}
         onConfirm={async (note) => {
           if (!pending) return;
+          if (pending.action === 'RESET_DEMO') {
+            setPending(null);
+            setBusy('Resetting the Northwind demo and scanning…');
+            setError('');
+            try {
+              const r = await call<{ reset: { closedTickets: string[]; removedComments: number; removedLinks: number; warnings: string[] }; scan: { drifts: number; orphans: number } }>('dashboard.resetDemo', { confirmed: true });
+              setSuccess(
+                `Demo reset: closed ${r.reset.closedTickets.length} demo ticket(s), ${r.reset.removedComments} comment(s), ${r.reset.removedLinks} link(s). Scan found ${r.scan.drifts} drift(s) and ${r.scan.orphans} orphaned commitment(s).` + (r.reset.warnings.length ? ` Notes: ${r.reset.warnings.join('; ')}` : ''),
+              );
+              await load();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : String(e));
+            } finally {
+              setBusy('');
+            }
+            return;
+          }
           if (pending.action === 'LOAD_DEMO') {
             setPending(null);
             setBusy('Creating Northwind demo work items and pages, then scanning…');

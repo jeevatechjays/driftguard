@@ -95,6 +95,55 @@ export async function createIssue(
   return readJson<{ key: string }>(res, `new work item in ${args.projectKey}`);
 }
 
+// ---------------------------------------------------------------- demo reset helpers (user-confirmed, demo data only)
+
+/**
+ * Moves a work item to a Done-category status (non-destructive; needs only "Transition issues",
+ * not "Delete issues", which new projects don't grant by default). Returns false if it is already done
+ * or no Done transition is available.
+ */
+export async function transitionToDone(req: Requester, issueKey: string): Promise<boolean> {
+  const res = await req.requestJira(route`/rest/api/3/issue/${issueKey}/transitions`);
+  const body = await readJson<{ transitions: Array<{ id: string; to?: { statusCategory?: { key?: string } } }> }>(res, `transitions for ${issueKey}`);
+  const done = body.transitions.find((t) => t.to?.statusCategory?.key === 'done');
+  if (!done) return false;
+  const post = await req.requestJira(route`/rest/api/3/issue/${issueKey}/transitions`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ transition: { id: done.id } }),
+  });
+  await readJson<void>(post, `close ${issueKey}`);
+  return true;
+}
+
+/** Removes comments DriftGuard posted (recognised by their fixed first line). Returns how many were removed. */
+export async function deleteDriftGuardComments(req: Requester, issueKey: string): Promise<number> {
+  const res = await req.requestJira(route`/rest/api/3/issue/${issueKey}/comment?maxResults=100`);
+  const body = await readJson<{ comments: Array<{ id: string; body?: unknown }> }>(res, `comments on ${issueKey}`);
+  let n = 0;
+  for (const c of body.comments) {
+    if (!JSON.stringify(c.body ?? '').includes('DriftGuard: this work item may conflict')) continue;
+    const del = await req.requestJira(route`/rest/api/3/issue/${issueKey}/comment/${c.id}`, { method: 'DELETE' });
+    await readJson<void>(del, `delete comment on ${issueKey}`);
+    n++;
+  }
+  return n;
+}
+
+/** Removes remote links DriftGuard added (globalId prefix "driftguard:"). */
+export async function deleteDriftGuardLinks(req: Requester, issueKey: string): Promise<number> {
+  const res = await req.requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`);
+  const links = await readJson<Array<{ id: number; globalId?: string }>>(res, `links on ${issueKey}`);
+  let n = 0;
+  for (const l of links) {
+    if (!l.globalId?.startsWith('driftguard:')) continue;
+    const del = await req.requestJira(route`/rest/api/3/issue/${issueKey}/remotelink/${String(l.id)}`, { method: 'DELETE' });
+    await readJson<void>(del, `delete link on ${issueKey}`);
+    n++;
+  }
+  return n;
+}
+
 export function commitmentIssueDescription(args: { text: string; pageTitle: string; pageUrl: string | null; dueDate: string | null }): AdfNode {
   return {
     type: 'doc',
