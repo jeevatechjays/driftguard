@@ -19,6 +19,10 @@ export async function runScan(projectKey: string, actor: Actor): Promise<ScanSum
   if (siteUrl && siteUrl !== settings.siteUrl) settings = await repo.saveSettings({ siteUrl });
 
   const spaces = await resolveSpaces(req, settings.watchedSpaceKeys);
+  // Always include the demo space (it may be a personal space that the default "global spaces" list skips).
+  if (settings.demoSpaceKey && !spaces.some((s) => s.key === settings.demoSpaceKey)) {
+    spaces.push(...(await resolveSpaces(req, [settings.demoSpaceKey]).catch(() => [])));
+  }
   const harvest = await harvestConfluence(req, spaces, siteUrl);
   await repo.syncDecisions(harvest.pageIds, harvest.decisions);
   await repo.syncCommitments(harvest.pageIds, harvest.commitments);

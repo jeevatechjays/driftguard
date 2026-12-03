@@ -26,13 +26,31 @@ interface PageList {
 const MAX_PAGES_PER_SPACE = 150;
 const MAX_SPACES = 10;
 
-/** Spaces to scan: configured keys, else the global spaces the caller can see (capped). */
+/**
+ * Spaces to scan: configured keys, else the global spaces the caller can see (capped).
+ * A brand-new site may have no global space at all (only the user's personal space) — then fall
+ * back to any current space the caller can see, so a fresh install still works (found in fresh-site test).
+ */
 export async function resolveSpaces(req: Requester, keys: string[]): Promise<Space[]> {
-  const res = keys.length
-    ? await req.requestConfluence(route`/wiki/api/v2/spaces?keys=${keys.join(',')}&limit=${MAX_SPACES}`)
-    : await req.requestConfluence(route`/wiki/api/v2/spaces?type=global&status=current&limit=${MAX_SPACES}`);
-  const body = await readJson<{ results: Array<{ id: string; key: string; name: string }> }>(res, 'Confluence spaces');
-  return body.results.map((s) => ({ id: String(s.id), key: s.key, name: s.name }));
+  type SpaceList = { results: Array<{ id: string; key: string; name: string }> };
+  const map = (b: SpaceList) => b.results.map((s) => ({ id: String(s.id), key: s.key, name: s.name }));
+  if (keys.length) {
+    const res = await req.requestConfluence(route`/wiki/api/v2/spaces?keys=${keys.join(',')}&limit=${MAX_SPACES}`);
+    return map(await readJson<SpaceList>(res, 'Confluence spaces'));
+  }
+  const global = map(
+    await readJson<SpaceList>(
+      await req.requestConfluence(route`/wiki/api/v2/spaces?type=global&status=current&limit=${MAX_SPACES}`),
+      'Confluence spaces',
+    ),
+  );
+  if (global.length) return global;
+  return map(
+    await readJson<SpaceList>(
+      await req.requestConfluence(route`/wiki/api/v2/spaces?status=current&limit=${MAX_SPACES}`),
+      'Confluence spaces',
+    ),
+  );
 }
 
 export interface HarvestResult {

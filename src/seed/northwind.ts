@@ -20,6 +20,7 @@ import {
 export interface SeedResult {
   projectKey: string;
   spaceKey: string;
+  spaceName: string;
   issues: Array<{ key: string; summary: string; created: boolean }>;
   pages: Array<{ title: string; url: string | null; created: boolean }>;
   warnings: string[];
@@ -76,7 +77,7 @@ export async function seedNorthwind(projectKey: string, accountId: string): Prom
     payload: JSON.stringify({ projectKey, spaceKey: space.key, created: issues.filter((i) => i.created).map((i) => i.key) }),
     result: 'SUCCESS',
   });
-  return { projectKey, spaceKey: space.key, issues, pages, warnings };
+  return { projectKey, spaceKey: space.key, spaceName: space.name, issues, pages, warnings };
 }
 
 async function findDemoIssues(projectKey: string): Promise<Map<string, string>> {

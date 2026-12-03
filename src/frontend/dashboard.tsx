@@ -414,10 +414,10 @@ const App = () => {
             setBusy('Creating Northwind demo work items and pages, then scanning…');
             setError('');
             try {
-              const r = await call<{ seeded: { issues: Array<{ created: boolean }>; pages: Array<{ created: boolean }>; spaceKey: string }; scan: { drifts: number; orphans: number } }>('dashboard.seed');
+              const r = await call<{ seeded: { issues: Array<{ created: boolean }>; pages: Array<{ created: boolean }>; spaceKey: string; spaceName: string }; scan: { drifts: number; orphans: number } }>('dashboard.seed');
               const ni = r.seeded.issues.filter((i) => i.created).length;
               const np = r.seeded.pages.filter((p) => p.created).length;
-              setSuccess(`Demo data ready in space ${r.seeded.spaceKey}: ${ni} new work item(s), ${np} new page(s). Scan found ${r.scan.drifts} drift(s) and ${r.scan.orphans} orphaned commitment(s).`);
+              setSuccess(`Demo data ready in Confluence space "${r.seeded.spaceName}": ${ni} new work item(s), ${np} new page(s). Scan found ${r.scan.drifts} drift(s) and ${r.scan.orphans} orphaned commitment(s).`);
               await load();
             } catch (e) {
               setError(e instanceof Error ? e.message : String(e));
