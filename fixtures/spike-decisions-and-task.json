@@ -1,0 +1,52 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "attrs": { "localId": "a3227da509c8" },
+      "content": [{ "text": "Spike page for DriftGuard fixtures.", "type": "text" }]
+    },
+    {
+      "type": "decisionList",
+      "attrs": { "localId": "298b5e94-a0d5-41e8-84ab-a8095bf30693" },
+      "content": [
+        {
+          "type": "decisionItem",
+          "attrs": { "state": "DECIDED", "localId": "ad12a886-3d25-4209-919a-b8d61bb3a8e7" },
+          "content": [
+            { "text": "DEC-07: v1 REST API is frozen — no new endpoints; all new work goes to v2.", "type": "text" }
+          ]
+        },
+        {
+          "type": "decisionItem",
+          "attrs": { "state": "DECIDED", "localId": "17a60e1a-f53d-4f57-a14c-6f55f02230bb" },
+          "content": [{ "text": "DEC-08: All refunds must go through the Ledger service.", "type": "text" }]
+        }
+      ]
+    },
+    {
+      "type": "taskList",
+      "attrs": { "localId": "d8d1417d-8ac7-4a77-a675-f285f16ec186" },
+      "content": [
+        {
+          "type": "taskItem",
+          "attrs": { "state": "TODO", "localId": "08a4d0b1-42d1-4534-bc8d-95bf2346bc50" },
+          "content": [
+            {
+              "type": "mention",
+              "attrs": {
+                "id": "712020:61afa527-af4a-4aa3-849d-7a53edc4b42f",
+                "localId": "09662931-b681-48b5-8bf1-7a8edc972304",
+                "text": "@Jeevananthan Palanisamy"
+              }
+            },
+            { "text": " send partner migration guide by ", "type": "text" },
+            { "type": "date", "attrs": { "localId": "b9fd8b68d674", "timestamp": "1796256000000" } },
+            { "text": " ", "type": "text" }
+          ]
+        }
+      ]
+    }
+  ],
+  "version": 1
+}

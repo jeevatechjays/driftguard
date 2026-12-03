@@ -1,0 +1,26 @@
+{
+  "name": "driftguard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DriftGuard — a decision guardrail for Jira, for people and for AI agents.",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "forge lint",
+    "check": "npm run typecheck && npm test && forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

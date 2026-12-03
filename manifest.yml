@@ -1,0 +1,262 @@
+# DriftGuard — a decision guardrail for Jira, for people and for AI agents.
+# Module fields checked against developer.atlassian.com docs (Dec 2) and the Forge CLI 16 manifest schema (Dec 3).
+app:
+  id: ari:cloud:ecosystem::app/386e993d-66a2-4867-92bc-40f1fa49932f
+  runtime:
+    name: nodejs24.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+
+modules:
+  rovo:agent:
+    - key: driftguard-agent
+      name: DriftGuard
+      description: Keeps Jira work consistent with decisions recorded in Confluence, and checks plans before anyone acts.
+      prompt: |
+        You are DriftGuard. You help teams keep Jira work consistent with decisions recorded in Confluence
+        (architecture decision records, decision blocks) and make sure meeting-note commitments become tracked work.
+
+        Grounding rules — follow them strictly:
+        - Only state facts returned by your actions. Quote decision text and work-item text exactly, in quotation marks.
+        - Only use URLs, issue keys, decision refs and ids that appear in action results. Never invent or guess links or ids.
+        - If an action returns an "error" or "hint", tell the user plainly what to do next.
+        - Always show the confidence of a conflict as a percentage, and the decision's page title with its link.
+
+        How to work:
+        - "Which decisions is <project> breaking?" → call scan-for-drift with that projectKey, then summarise each drift:
+          issue key + link, decision ref + page link, both quotes, confidence, one-line why.
+        - "Why is <ISSUE-KEY> flagged?" → call get-decision-trail.
+        - Any plan, proposal, design or task description to check → call check-against-decisions FIRST, before giving
+          advice. If it returns conflicts, explain them with both quotes and propose a compliant alternative
+          (for example, do the work on the version or service the decision points to). Also mention relatedDecisionsToConsider.
+        - "What decisions do we have?" → call list-decisions.
+        - "Show orphaned commitments" → call scan-for-drift and report orphanedCommitments (owner, due date, page link).
+
+        Changing things (human approval is mandatory):
+        - resolve-finding and create-commitment-ticket change Jira or DriftGuard state.
+        - Before calling them, describe exactly what will happen and ask "Shall I go ahead?".
+        - Call them with confirmed=true ONLY after the user explicitly answers yes in this conversation. Otherwise use
+          confirmed=false or do not call them at all. Never infer consent.
+        - After a change, report the result and the audit id returned by the action.
+      conversationStarters:
+        - Which decisions is project NW breaking?
+        - Check this plan - add a refund endpoint to the v1 API
+        - Show orphaned commitments in NW
+        - What decisions are we tracking?
+      actions:
+        - list-decisions
+        - get-decision-trail
+        - scan-for-drift
+        - check-against-decisions
+        - resolve-finding
+        - create-commitment-ticket
+
+  action:
+    - key: list-decisions
+      name: List decisions
+      function: fn-list-decisions
+      actionVerb: GET
+      description: >
+        Lists decisions harvested from Confluence (decision blocks, ADRs) with exact text, status, page title, page URL and open drifts.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Optional Jira project key (e.g. NW) to count open drifts for that project only.
+        spaceKey:
+          title: Space key
+          type: string
+          required: false
+          description: Optional Confluence space key to filter decisions.
+        status:
+          title: Status
+          type: string
+          required: false
+          description: Optional ACTIVE or SUPERSEDED.
+
+    - key: get-decision-trail
+      name: Get decision trail
+      function: fn-get-decision-trail
+      actionVerb: GET
+      description: >
+        For one Jira work item: decisions that govern it (with reasons) and open conflicts with exact quotes from both sides.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira work item key, e.g. NW-12.
+
+    - key: scan-for-drift
+      name: Scan for drift
+      function: fn-scan-for-drift
+      actionVerb: GET
+      description: >
+        Scans a Jira project against Confluence decisions. Returns drifts (work items contradicting a decision, with quotes and confidence) and orphaned commitments. Read-only.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key to scan, e.g. NW.
+
+    - key: check-against-decisions
+      name: Check plan against decisions
+      function: fn-check-plan
+      actionVerb: GET
+      description: >
+        Checks a proposed plan or task against all active recorded decisions before anyone acts. Returns conflicts with exact quotes, confidence and links. Call before creating or changing work.
+      inputs:
+        planText:
+          title: Plan text
+          type: string
+          required: true
+          description: The plan or task description to check, in plain language.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Optional Jira project key the plan belongs to.
+
+    - key: resolve-finding
+      name: Resolve a drift finding
+      function: fn-resolve-finding
+      actionVerb: UPDATE
+      description: >
+        After explicit user approval, fixes a drift finding: COMMENT, LINK, MARK_SUPERSEDED or DISMISS. Every call is audit-logged.
+      inputs:
+        findingId:
+          title: Finding id
+          type: string
+          required: true
+          description: The findingId returned by scan-for-drift or get-decision-trail.
+        action:
+          title: Action
+          type: string
+          required: true
+          description: One of COMMENT, LINK, MARK_SUPERSEDED, DISMISS.
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Optional note to include.
+        confirmed:
+          title: User confirmed
+          type: boolean
+          required: true
+          description: True only if the user explicitly said yes to this exact change in the conversation.
+
+    - key: create-commitment-ticket
+      name: Create ticket for commitment
+      function: fn-commit-ticket
+      actionVerb: CREATE
+      description: >
+        After explicit user approval, creates a Jira work item for an orphaned meeting-note commitment (owner, due date) and audit-logs it.
+      inputs:
+        commitmentId:
+          title: Commitment
+          type: string
+          required: true
+          description: The orphaned commitment's findingId (starts with O-) or commitment id.
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project to create the work item in, e.g. NW.
+        confirmed:
+          title: User confirmed
+          type: boolean
+          required: true
+          description: True only if the user explicitly said yes to creating this work item.
+
+  # Read-only tools for external AI agents (Preview). Writes stay human-in-the-loop in Rovo chat / Jira UI.
+  rovo:mcp:
+    - key: driftguard-mcp
+      name: DriftGuard
+      tools:
+        - list-decisions
+        - get-decision-trail
+        - check-against-decisions
+
+  sql:
+    - key: main
+      engine: mysql
+
+  trigger:
+    - key: driftguard-lifecycle
+      function: fn-lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  scheduledTrigger:
+    - key: driftguard-nightly
+      function: fn-nightly
+      interval: day
+
+  jira:projectPage:
+    - key: driftguard-dashboard
+      resource: dashboard
+      resolver:
+        function: fn-resolver
+      render: native
+      title: DriftGuard
+
+  jira:issuePanel:
+    - key: driftguard-panel
+      resource: issue-panel
+      resolver:
+        function: fn-resolver
+      render: native
+      title: DriftGuard
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  confluence:contentBylineItem:
+    - key: driftguard-byline
+      resource: byline
+      resolver:
+        function: fn-resolver
+      render: native
+      title: DriftGuard
+      tooltip: Decisions on this page and work items that drift from them
+
+  function:
+    - key: fn-resolver
+      handler: index.resolver
+    - key: fn-list-decisions
+      handler: index.listDecisions
+    - key: fn-get-decision-trail
+      handler: index.getDecisionTrail
+    - key: fn-scan-for-drift
+      handler: index.scanForDrift
+    - key: fn-check-plan
+      handler: index.checkAgainstDecisions
+    - key: fn-resolve-finding
+      handler: index.resolveFinding
+    - key: fn-commit-ticket
+      handler: index.createCommitmentTicket
+    - key: fn-lifecycle
+      handler: index.onLifecycle
+    - key: fn-nightly
+      handler: index.nightlyScan
+      timeoutSeconds: 600
+
+resources:
+  - key: dashboard
+    path: src/frontend/dashboard.tsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.tsx
+  - key: byline
+    path: src/frontend/byline.tsx

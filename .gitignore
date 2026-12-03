@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+*.log
+.DS_Store
+# Playwright MCP artifacts
+.playwright-mcp/
+# Forge local state
+.forge/
