@@ -15,7 +15,7 @@ Built on Atlassian Forge · Jira + Confluence + Rovo · Forge SQL · Runs on Atl
 | **Confluence byline** | On a decision page: "Governs N decisions · M open drifts" with links to the drifting work items. |
 | **Rovo agent "DriftGuard"** | Answers "Which decisions is NW breaking?", "Why is NW-1 flagged?", "Check this plan…", "Show orphaned commitments". Writes only after you say yes in chat. |
 | **Rovo actions** | `list-decisions`, `get-decision-trail`, `scan-for-drift`, `check-against-decisions` (GET); `resolve-finding` (UPDATE); `create-commitment-ticket` (CREATE). |
-| **MCP (`rovo:mcp`, Preview)** | Exposes the read-only tools (`list-decisions`, `get-decision-trail`, `check-against-decisions`) to external AI agents through the Atlassian MCP server. |
+| **MCP (`rovo:mcp`, Preview)** | Declares the read-only tools (`list-decisions`, `get-decision-trail`, `check-against-decisions`) for external AI agents at `https://mcp.atlassian.com/forge/<appId>`. The endpoint and OAuth flow are live, but a site admin must enable external exposure, and that setting was not yet available on our test sites (Preview). Inside Atlassian, the same tools work today through the Rovo agent. |
 | **Nightly scan** | Daily scheduled re-scan of projects that have been scanned before (read-only). |
 
 ## How it works
@@ -41,7 +41,7 @@ Jira work items (JQL)  ─► harvest: summary, description, labels, components,
 
 1. Open the install link from the Devpost submission and install DriftGuard on **Jira**. When asked, also allow it in **Confluence** (the app reads decision pages).
 2. In any Jira project (a software project with key `NW` works best), open the **DriftGuard** tab. In the new Jira navigation it can be under **More**.
-3. Click **Load demo data** → **Load demo data**. This creates 8 work items labelled `driftguard-demo` and 3 "Northwind Payments" pages in your first Confluence space, then scans. Clicking it again creates nothing new.
+3. Click **Load demo data** → **Load demo data**. This creates 8 work items labelled `driftguard-demo` and 3 "Northwind Payments" pages in your first Confluence space (on a brand-new site that is your personal space), then scans. Clicking it again creates nothing new. **Reset demo** returns everything to the starting state without deleting anything.
 4. Expected result: **3 drifts** (refund endpoint × DEC-07, refund endpoint × DEC-08, SMS vendor × DEC-09) and **1 orphaned commitment** (the partner migration guide). The aligned v2, Ledger-retry, pagination and security-review items are **not** flagged.
 5. Open the refund work item → **View app actions** → **DriftGuard** to see the panel, then approve **Add comment**.
 6. Click **Ask Rovo** → pick the **DriftGuard** agent → *"Check this plan: add a refund endpoint to the v1 API"*.
