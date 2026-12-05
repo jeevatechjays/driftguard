@@ -9,6 +9,15 @@ app:
       required: true
     confluence:
       required: false
+  # Required for apps that define rovo:mcp (manifest reference, "app.rovo").
+  rovo:
+    tag: drift
+    description: Checks Jira work and AI plans against decisions recorded in Confluence, with quoted evidence.
+    keywords:
+      - decisions
+      - adr
+      - drift
+      - governance
 
 permissions:
   scopes:
